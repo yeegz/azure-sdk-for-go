@@ -8,6 +8,7 @@
 
 #### Bugs Fixed
 * Fixed SAS signing to convert `StartTime` and `ExpiryTime` values to UTC before encoding them, so non-UTC times keep the intended instant.
+* Fixed `NewServiceClient` ignoring `ClientOptions.Audience` and always requesting a token for the default storage scope. It now builds its pipeline the same way as `NewQueueClient`, so queue clients created from it use the audience too.
 
 #### Other Changes
 * Updated `azcore` version to `1.23.2`

@@ -6,12 +6,16 @@ package azqueue_test
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
+	"github.com/Azure/azure-sdk-for-go/sdk/internal/mock"
 	"github.com/Azure/azure-sdk-for-go/sdk/internal/recording"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azqueue/v2"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azqueue/v2/internal/shared"
@@ -738,4 +742,40 @@ func TestServiceClientGetSASURLNoTrailingSlashBeforeQuery(t *testing.T) {
 	_require.Contains(sasURL, "customparam=value&", "query value must not be corrupted with an appended slash: %s", sasURL)
 	_require.NotContains(sasURL, "customparam=value/", "query value must not have a trailing slash appended: %s", sasURL)
 	_require.True(strings.HasPrefix(sasURL, fmt.Sprintf("https://%s.queue.core.windows.net/?", accountName)), "trailing slash must be appended to the account path: %s", sasURL)
+}
+
+// scopeRecordingCredential records the scopes of every token request.
+type scopeRecordingCredential struct {
+	scopes []string
+}
+
+func (c *scopeRecordingCredential) GetToken(_ context.Context, opts policy.TokenRequestOptions) (azcore.AccessToken, error) {
+	c.scopes = append(c.scopes, strings.Join(opts.Scopes, " "))
+	return azcore.AccessToken{Token: "fake-token", ExpiresOn: time.Now().Add(time.Hour)}, nil
+}
+
+// TestServiceClientUsesAudience is a regression test for NewServiceClient ignoring
+// ClientOptions.Audience and always requesting a token for the default storage scope.
+func TestServiceClientUsesAudience(t *testing.T) {
+	_require := require.New(t)
+	const audience = "https://fakestorageaccount.queue.core.windows.net"
+	cred := &scopeRecordingCredential{}
+	srv, closeSrv := mock.NewServer(mock.WithTransformAllRequestsToTestServerUrl())
+	defer closeSrv()
+	srv.AppendResponse(mock.WithStatusCode(http.StatusCreated))
+	srv.AppendResponse(mock.WithStatusCode(http.StatusCreated))
+
+	opts := &azqueue.ClientOptions{
+		ClientOptions: azcore.ClientOptions{Transport: srv, InsecureAllowCredentialWithHTTP: true},
+		Audience:      audience,
+	}
+	svcClient, err := azqueue.NewServiceClient("https://fakestorageaccount.queue.core.windows.net/", cred, opts)
+	_require.NoError(err)
+
+	_, err = svcClient.CreateQueue(context.Background(), "queue1", nil)
+	_require.NoError(err)
+	_, err = svcClient.NewQueueClient("queue2").Create(context.Background(), nil)
+	_require.NoError(err)
+
+	_require.Equal([]string{audience + "/.default"}, cred.scopes)
 }

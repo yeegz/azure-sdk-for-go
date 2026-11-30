@@ -60,6 +60,7 @@ func NewClient(serviceURL string, cred azcore.TokenCredential, options *ClientOp
 	options.PerCallPolicies = perCallPolicies
 	blobServiceClientOpts := service.ClientOptions{
 		ClientOptions: options.ClientOptions,
+		Audience:      options.Audience,
 		// sessions apply only to the requests this client sends to the blob endpoint
 		Session: conOptions.Session,
 	}

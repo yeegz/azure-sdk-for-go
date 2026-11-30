@@ -69,6 +69,7 @@ func NewClient(fileURL string, cred azcore.TokenCredential, options *ClientOptio
 	options.PerCallPolicies = perCallPolicies
 	blobClientOpts := blockblob.ClientOptions{
 		ClientOptions: options.ClientOptions,
+		Audience:      options.Audience,
 		// sessions apply only to the requests this client sends to the blob endpoint
 		Session: conOptions.Session,
 	}

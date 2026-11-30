@@ -64,6 +64,7 @@ func NewClient(directoryURL string, cred azcore.TokenCredential, options *Client
 	options.PerCallPolicies = perCallPolicies
 	blobClientOpts := blockblob.ClientOptions{
 		ClientOptions: options.ClientOptions,
+		Audience:      options.Audience,
 		// sessions apply only to the requests this client sends to the blob endpoint
 		Session: conOptions.Session,
 	}
@@ -217,7 +218,7 @@ func (d *Client) NewFileClient(fileName string) (*file.Client, error) {
 	fileURL := runtime.JoinPaths(d.DFSURL(), fileName)
 	newBlobURL, fileURL := shared.GetURLs(fileURL)
 	var newBlobClient *blockblob.Client
-	clientOptions := &blockblob.ClientOptions{ClientOptions: d.getClientOptions().ClientOptions, Session: d.getClientOptions().Session}
+	clientOptions := &blockblob.ClientOptions{ClientOptions: d.getClientOptions().ClientOptions, Audience: d.getClientOptions().Audience, Session: d.getClientOptions().Session}
 	// The blob client built here must capture the raw response so that file.GetProperties
 	// can read the datalake-specific headers (owner, group, permissions). Without this the
 	// captured response is nil and GetProperties panics. See issue #25490.
@@ -244,7 +245,7 @@ func (d *Client) NewSubdirectoryClient(subdirectoryName string) (*Client, error)
 	subDirectoryURL := runtime.JoinPaths(d.DFSURL(), subdirectoryName)
 	newBlobURL, subDirectoryURL := shared.GetURLs(subDirectoryURL)
 	var newBlobClient *blockblob.Client
-	clientOptions := &blockblob.ClientOptions{ClientOptions: d.getClientOptions().ClientOptions, Session: d.getClientOptions().Session}
+	clientOptions := &blockblob.ClientOptions{ClientOptions: d.getClientOptions().ClientOptions, Audience: d.getClientOptions().Audience, Session: d.getClientOptions().Session}
 	// The blob client built here must capture the raw response so that GetProperties can read
 	// the datalake-specific headers (owner, group, permissions). Without this the captured
 	// response is nil and GetProperties panics. See issue #25490.

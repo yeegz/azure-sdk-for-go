@@ -1,5 +1,16 @@
 # Release History
 
+## 1.8.0-beta.2 (Unreleased)
+
+### Features Added
+
+### Breaking Changes
+
+### Bugs Fixed
+* `ClientOptions.Audience` now also applies to the requests a client sends to the blob endpoint. Before, `service.NewClient`, `filesystem.NewClient`, `directory.NewClient`, `file.NewClient`, `directory.Client.NewFileClient` and `directory.Client.NewSubdirectoryClient` built their blob client without it, so those requests asked for a token for the default scope.
+
+### Other Changes
+
 ## 1.8.0-beta.1 (2026-11-13)
 
 ### Features Added

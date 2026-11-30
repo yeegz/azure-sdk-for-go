@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"testing"
 	"time"
@@ -1298,4 +1299,34 @@ func (s *ServiceUnrecordedTestsSuite) TestDelegationSASRequestHeadersAndQueryPar
 	// Verify roundtrip URL matches original
 	_require.Equal(originalURL, roundtripURL)
 	_require.Equal(sasQueryParams.Encode(), roundtripParts.SAS.Encode())
+}
+
+func TestGetSASURLKeepsAllPermissions(t *testing.T) {
+	_require := require.New(t)
+
+	cred, err := azdatalake.NewSharedKeyCredential("fakeaccount", "ZmFrZS1rZXk=")
+	_require.NoError(err)
+	serviceClient, err := service.NewClientWithSharedKeyCredential("https://fakeaccount.dfs.core.windows.net/", cred, nil)
+	_require.NoError(err)
+
+	resources := sas.AccountResourceTypes{Service: true, Container: true, Object: true}
+	expiry := time.Date(2026, 11, 7, 0, 0, 0, 0, time.UTC)
+
+	for name, permissions := range map[string]sas.AccountPermissions{
+		"all": {
+			Read: true, Write: true, Delete: true, DeletePreviousVersion: true, PermanentDelete: true,
+			List: true, Add: true, Create: true, Update: true, Process: true,
+			FilterByTags: true, Tag: true, SetImmutabilityPolicy: true,
+		},
+		"tag and filter only": {FilterByTags: true, Tag: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			sasURL, err := serviceClient.GetSASURL(resources, permissions, expiry, nil)
+			require.NoError(t, err)
+
+			u, err := url.Parse(sasURL)
+			require.NoError(t, err)
+			require.Equal(t, permissions.String(), u.Query().Get("sp"))
+		})
+	}
 }

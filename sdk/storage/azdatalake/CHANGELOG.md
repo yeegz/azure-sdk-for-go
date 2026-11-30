@@ -1,5 +1,16 @@
 # Release History
 
+## 1.8.0-beta.2 (Unreleased)
+
+### Features Added
+
+### Breaking Changes
+
+### Bugs Fixed
+* `service.Client.GetSASURL` now signs every permission set in `sas.AccountPermissions`. Before, it dropped `DeletePreviousVersion`, `PermanentDelete`, `FilterByTags`, `Tag` and `SetImmutabilityPolicy`.
+
+### Other Changes
+
 ## 1.8.0-beta.1 (2026-11-13)
 
 ### Features Added
